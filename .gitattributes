@@ -1,0 +1,6 @@
+* text=auto
+REQUIREMENTS.md -text
+*.blend binary
+*.gd text eol=lf
+*.glb binary
+*.wav binary

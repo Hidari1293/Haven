@@ -1,0 +1,6 @@
+/_local/
+/references/
+/.godot/
+/game/.godot/
+__pycache__/
+*.blend1

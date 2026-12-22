@@ -12,6 +12,10 @@
 
 </div>
 
+[源码运行与开发记录](DEVELOPMENT.md) · [Godot 工程](game/project.godot) · [实机测试](game/tests/visual_probe.gd)
+
+上方下载为已发布的 Windows 预览版，当前开发进度见源码与开发记录。
+
 ## 今晚想怎么过？
 
 《栖所》是一间可以用第一人称走进去、按自己喜好布置的 3D 公寓。你可以在窗前听一会儿雨，也可以把桌子挪进卧室，让出窗边的位置，摆一台咖啡机。
@@ -75,3 +79,7 @@ D:\Games\
 [版本记录](https://github.com/Hidari1293/Haven/releases)　 · 　[反馈问题](https://github.com/Hidari1293/Haven/issues)
 
 </div>
+
+[源码运行与开发记录](DEVELOPMENT.md) · [Godot 工程](game/project.godot) · [实机测试](game/tests/visual_probe.gd)
+
+上方下载为已发布的 Windows 预览版，当前开发进度见源码与开发记录。

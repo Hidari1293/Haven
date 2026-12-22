@@ -1,0 +1,36 @@
+Haven - Music Studio | 0.6.0-dev.5
+
+Extract the Haven directory to a writable D: location. Keep Haven.exe and Haven.pck together.
+Start Haven.exe. The prototype writes its profile to the sibling haven-data folder next to the Haven directory.
+The west passage by the record shelf leads to the music studio. B enables the floor speakers and studio monitors together. E uses the studio chairs. Sit at the kit, piano bench or mix chair, then press Tab to play. Aim directly at the bass, piano body or mix desk and press E to play while standing. Click or use the displayed keys. Shift accents, Z/X change register, Space sustains. Esc or Tab ends performance. The arrangement display is decorative.
+To try the rainy view, press T, choose rain and set its intensity near 85%. Close the panel, press H to hide the prompts, then approach the handle near the center of the window and press E to slide it open. The handle moves with the pane.
+
+WASD: walk. Mouse: look. E: use the object in view (seat, floor lamp, record player, window or curtain pull).
+R: play/pause the record. V: curtains. M: choose local MP3, OGG or WAV. H: hide/show prompts.
+T: landscapes, weather, time and indoor lighting. B: switch the record between the turntable and floor speakers.
+G: open layout while standing. Select catalog furniture, click Add, then click the floor to place it.
+Use the preview button beside either furniture selector to inspect a model. Drag to rotate.
+The original sofa and reading bookcase are available in the stored furniture section.
+Click existing furniture to select it, or drag it over the floor. Choose 5 cm, 1 cm or free drag.
+Select a supported table or shelf to place a ceramic keepsake on it.
+Select a supported surface, import a local PNG or JPEG, then choose Place Photo. Imported photos are stored in haven-data/photos.
+Drag small objects within their supporting surface in layout mode. E opens a framed photo in the room.
+The passage beside the computer leads to the bedroom. E lies down or gets up, and N sleeps until 07:00 on the virtual clock.
+Bedroom furniture can be moved and rotated in the layout editor. Compatible furniture also offers a finish selector.
+Change between overhead and first person. Hold the right mouse button to look around in first person.
+In the free view, right-drag to orbit, middle-drag to pan, and scroll to zoom. Focus Selection brings the camera closer.
+Import a PNG/JPEG with Image Relief to build an offline relief. Transparent PNGs give the cleanest outline.
+Place or drag keepsakes between open floor, supported tabletops, and shelves. Use the placement controls to move, rotate, or resize imported keepsakes.
+Personal collection supports UTF-8 TXT (1 MiB), Theora OGV (64 MiB, up to 1920 x 1088 coded resolution), MP3/OGG/WAV (32 MiB), and simple self-contained static GLB (12 MiB, embedded textures up to 1024 pixels). Open a placed book or media case with E.
+Move or rotate furniture, undo or redo edits, and remove items you added. Choose Save and return when finished.
+Esc: menu. F11: fullscreen/window. F10: save and close. The settings menu also starts straight in the room when enabled.
+Snowflake size is adjustable independently of weather intensity in the T panel.
+Sit in the desk chair and press Tab to open Haven OS. Escape returns to the chair.
+Use the actual monitor for apps and for selecting, advancing or going back through music tracks.
+In G layout mode, store existing furniture and find it again in the same searchable catalog.
+Open the visual furniture library for a rotatable 3D preview. In the scene, Shift-click or box-select furniture, then move or copy the selection.
+Use right-drag to orbit and middle-drag or WASD to pan the free camera. Catalog speakers are included in the room speaker output.
+The save page in the main menu can export a local backup folder and restore it, including locally imported media.
+The reading chair is usable, and E on the espresso machine makes a cup of coffee.
+
+The furniture, skyline, demonstration music and ambience were authored for Haven. The Godot engine and its dependencies are credited in GODOT-LICENSES.txt.
