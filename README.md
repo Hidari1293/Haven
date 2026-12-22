@@ -80,6 +80,4 @@ D:\Games\
 
 </div>
 
-[源码运行与开发记录](DEVELOPMENT.md) · [Godot 工程](game/project.godot) · [实机测试](game/tests/visual_probe.gd)
 
-上方下载为已发布的 Windows 预览版，当前开发进度见源码与开发记录。
