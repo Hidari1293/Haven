@@ -1,7 +1,15 @@
 extends Node3D
 
 const MODEL := "res://assets/cream_kitten.glb"
-enum Mood { WATCH, EXPLORE, APPROACH, RETREAT, SNIFF, REST }
+enum Mood { WATCH, EXPLORE, APPROACH, RETREAT, SNIFF, REST, LOUNGE, NAP, LEAP }
+const CUSHION := Vector3(1.84,0.423,-0.36)
+const EDGE := Vector3(2.27,0.423,-0.43)
+const FLOOR := Vector3(2.77,0,-1.12)
+var curled := 0.0
+var asleep := 0.0
+var going_up := false
+var first_visit := true
+var rested := false
 var mood := Mood.WATCH
 var home: HavenHome
 var rig: Skeleton3D
@@ -88,13 +96,44 @@ func _choose(distance: float, bearing: float) -> void:
 func _physics_process(delta: float) -> void:
 	if home.layout.visible:
 		visible = false
+		first_visit = true
 		return
+	var couch := home.room.seat
+	if first_visit:
+		first_visit = false
+		if couch.is_visible_in_tree() and home.layout._layout.has("Sofa"):
+			visible = true
+			mood = Mood.LOUNGE
+			timer = 7.0
+			curled = 1
+	if mood in [Mood.LOUNGE,Mood.NAP,Mood.LEAP]:
+		if couch.is_visible_in_tree() and home.layout._layout.has("Sofa"):
+			_couch(delta,couch)
+			return
+		visible = false
+		mood = Mood.WATCH
+		curled = 0
+		asleep = 0
+		rig.reset_bone_poses()
 	if not visible or not clear_at(position):
 		_spawn()
 		if not visible:
 			return
 	age += delta
 	timer -= delta
+	if energy < 0.42 and home.layout._layout.has("Sofa") and couch.is_visible_in_tree():
+		var landing := couch.to_global(FLOOR)
+		if position.distance_to(landing)<0.04 and clear_at(landing):
+			mood = Mood.LEAP
+			going_up = true
+			timer = 1.2
+			return
+		if clear_at(landing) and position.distance_to(landing)<5:
+			var direction := position.direction_to(landing)
+			if clear_at(position+direction*0.24):
+				heading = atan2(direction.x,direction.z)
+				mood = Mood.EXPLORE
+				timer = 0.6
 	var toward := home.player.position - position
 	toward.y = 0
 	var distance := toward.length()
@@ -130,6 +169,92 @@ func _physics_process(delta: float) -> void:
 	if blink < -0.12:
 		blink = rng.randf_range(2.4, 6.0)
 	_pose()
+
+
+func _couch(delta: float, couch: Node3D) -> void:
+	age += delta
+	timer -= delta
+	speed = 0
+	var yaw := couch.global_rotation.y
+	var base := couch.to_global(CUSHION)
+	var near := home.player.position.distance_to(base)<1.05
+	var floor_point := couch.to_global(FLOOR)
+	if mood == Mood.LOUNGE and timer<=0:
+		if rested and clear_at(floor_point) and not near and home.player.position.distance_to(floor_point)>0.65:
+			mood = Mood.LEAP
+			going_up = false
+			rested = false
+			timer = 1.2
+		elif not near:
+			mood = Mood.NAP
+			timer = 24
+	if mood == Mood.NAP and (timer<=0 or near):
+		mood = Mood.LOUNGE
+		timer = 5
+		rested = true
+		energy = 1.0
+	asleep = move_toward(asleep,1.0 if mood==Mood.NAP else 0.0,delta*0.65)
+	var turn := 1.0
+	var flight := 1.0
+	position = base
+	if mood == Mood.LEAP:
+		var t := clampf(timer/1.2 if not going_up else 1-timer/1.2,0,1)
+		flight = minf(1,t/0.43)
+		turn = smoothstep(0.43,0.86,t)
+		position = floor_point.lerp(couch.to_global(EDGE),flight).lerp(base,turn)
+		position.y += 1.29*flight*(1-flight)
+		curled = smoothstep(0.65,1.0,t)
+		if timer<=0:
+			if going_up:
+				mood = Mood.LOUNGE
+				energy = 0.2
+				timer = 4
+			else:
+				mood = Mood.EXPLORE
+				heading = yaw+PI
+				energy = 1
+				timer = 1.5
+				rig.reset_bone_poses()
+				return
+	var takeoff := atan2(FLOOR.x-EDGE.x,EDGE.z-FLOOR.z)
+	rotation.y = yaw+lerpf(-takeoff if going_up else PI-takeoff,PI/2,turn)
+	blink -= delta
+	if blink< -0.12:
+		blink = rng.randf_range(3,6)
+	gaze = Vector3(0.03,0.23+0.16*sin(age*0.8),0.03).lerp(Vector3(0.13,0.98,-0.29),asleep)
+	gaze.x += 0.22*sin(PI*flight)*(1 if not going_up else -1)
+	_pose()
+	_fold()
+
+
+func _fold() -> void:
+	var f := curled
+	var breath := sin(age*2.7)*0.002
+	var spine := rig.find_bone("Spine")
+	rig.set_bone_pose_position(spine,rig.get_bone_rest(spine).origin+Vector3.UP*(-0.084+breath)*f)
+	var head := rig.find_bone("Head")
+	rig.set_bone_pose_position(head,rig.get_bone_rest(head).origin+Vector3(0.026*asleep,-0.032-0.036*asleep,0.005)*f)
+	for side in ["L","R"]:
+		var eye := rig.find_bone("Eye"+side)
+		var openness := minf(rig.get_bone_pose_scale(eye).y,1-asleep+0.045)
+		rig.set_bone_pose_scale(eye,Vector3(1,openness,1))
+		for leg in ["Fore","Hind"]:
+			var key: String = leg+side
+			var angles := [0.38,-1.66,0.14,1.14] if leg=="Fore" else [-1.03,2.32,-2.28,0.99]
+			for i in 4:
+				var joint := rig.find_bone(key+["","Knee","Hock","Paw"][i])
+				rig.set_bone_pose_rotation(joint,Quaternion(Vector3.RIGHT,float(angles[i])*f))
+	# Place successive tail joints on an arc around the near haunch.
+	var previous := Basis.IDENTITY
+	for i in 8:
+		var bone := rig.find_bone("Tail"+str(i))
+		var rest := rig.get_bone_rest(bone).origin
+		var tangent := rig.get_bone_rest(rig.find_bone("Tail"+str(i+1))).origin if i<7 else rest
+		var angle := 1.58+i*0.39
+		var direction := Vector3(sin(angle),-0.34 if i<3 else 0.0,-cos(angle)).normalized()
+		var target := Basis(Quaternion(tangent.normalized(),direction))
+		rig.set_bone_pose_rotation(bone,Quaternion.IDENTITY.slerp((previous.inverse()*target).get_rotation_quaternion(),f))
+		previous = target
 
 
 func _pose() -> void:

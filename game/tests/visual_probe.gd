@@ -33,11 +33,39 @@ func _run() -> void:
 	_camera.near = 0.055
 	add_child(_camera)
 	_camera.make_current()
+	if _home.arguments.has("lounge-study"):
+		await _lounge_study()
+		_home.sound.process_mode = Node.PROCESS_MODE_DISABLED
+		for node in _home.find_children("*", "", true, false):
+			if node is AudioStreamPlayer or node is AudioStreamPlayer3D:
+				node.stop()
+		await get_tree().create_timer(0.5).timeout
+		_home.store.close()
+		get_tree().quit(0 if _failures.is_empty() else 1)
+		return
 	if _home.arguments.has("kitten-study"):
 		const Pet := preload("res://world/kitten.gd")
 		var cat := _home.get_node("Kitten") as Pet
 		_check(cat.visible and cat.rig.get_bone_count()==30,"kitten skin and rig")
+		_check(cat.mood==Pet.Mood.LOUNGE,"awake on sofa")
+		cat.timer = 0.01
+		await get_tree().create_timer(1.9).timeout
+		_check(cat.mood==Pet.Mood.NAP and cat.asleep>0.98,"settle to sleep")
+		cat.timer = 0.01
+		await get_tree().create_timer(1.9).timeout
+		_check(cat.mood==Pet.Mood.LOUNGE and cat.asleep<0.01,"wake up")
+		cat.timer = 0.01
+		await get_tree().create_timer(1.28).timeout
+		_check(cat.mood==Pet.Mood.EXPLORE and cat.position.y<0.01,"jump down")
+		cat.energy = 0.3
+		await get_tree().create_timer(1.55).timeout
+		_check(cat.mood==Pet.Mood.LOUNGE and cat.position.y>0.40,"return to sofa")
+		cat.mood = Pet.Mood.WATCH
+		cat.rig.reset_bone_poses()
+		cat.visible = false
+		cat.energy = 1
 		cat.timer = 10.0
+		await get_tree().create_timer(0.2).timeout
 		var start := cat.position
 		await _capture("kitten",start+cat.basis*Vector3(0.35,0.60,0.81),start+Vector3.UP*0.21,36)
 		cat.mood = Pet.Mood.EXPLORE
@@ -1593,3 +1621,63 @@ func _reference_views() -> void:
 	lamp.position = Vector3(-5.78,0,-0.52)
 	await _capture("idea-corner",Vector3(-3.88,1.6,3.28),Vector3(-6.55,1.26,-1.23),68)
 	await _capture("idea-wide",Vector3(2.8,1.62,4.42),Vector3(-2.46,1.23,-0.32),72)
+
+
+func _lounge_study() -> void:
+	_home.climate.time_mode = "frozen"
+	_home.climate.minute = 1260
+	_home.climate.apply_weather()
+	var cat := _home.get_node("Kitten") as Node3D
+	var pet = cat
+	pet.timer = 100
+	var couch := _home.room.seat
+	var focus := couch.to_global(pet.CUSHION)
+	var eye := focus+couch.global_basis*Vector3(.28,.216,-.961)
+	await get_tree().create_timer(.6).timeout
+	await _capture("awake",eye,focus+Vector3.UP*.111,27)
+	pet.timer = .01
+	await get_tree().create_timer(2).timeout
+	await _capture("sleep",eye,focus+Vector3.UP*.111,27)
+	cat.set_physics_process(false)
+	var doc := GLTFDocument.new()
+	var state := GLTFState.new()
+	var path := ProjectSettings.globalize_path("res://../_local/lounge.glb")
+	_check(doc.append_from_file(path,state)==OK,"read lounge")
+	var group := doc.generate_scene(state) as Node3D
+	add_child(group)
+	for part: MeshInstance3D in group.find_children("*","MeshInstance3D",true,false):
+		for i in part.mesh.get_surface_count():
+			var mat := part.mesh.surface_get_material(i) as StandardMaterial3D
+			var key := mat.resource_name
+			if key=="Light":
+				part.set_surface_override_material(i,HavenGeometry.glow(Color("ffb451"),1.55))
+			elif key in ["Walnut","Oak","Feet","Basket"]:
+				part.set_surface_override_material(i,_home.room._finish(mat.albedo_color,1,.54))
+			elif key in ["Tweed","Edge","Rug","Wine","Wheat","Spice","Rust","Flax"]:
+				part.set_surface_override_material(i,_home.room._finish(mat.albedo_color,5 if key in ["Rug","Tweed"] else 6,.92,1.2))
+	for loc in [Vector3(-.032,.528,1.27),Vector3(.098,.578,.985),Vector3(-.65,1.48,.34)]:
+		var lamp := OmniLight3D.new()
+		group.add_child(lamp)
+		lamp.position=loc
+		lamp.light_color=Color("ffba72")
+		lamp.omni_range=2.9 if loc.y>1 else .8
+		lamp.light_energy=1.1 if loc.y>1 else .085
+		lamp.shadow_enabled=true
+		lamp.shadow_bias=.025
+	for coffee in [true,false]:
+		var label := "coffee" if coffee else "books"
+		if not coffee:
+			_home.layout._bodies["CornerChair"].hide()
+			_home.layout._bodies["CornerLamp"].position.x -= 0.29
+		group.position = Vector3(2.73,0,-2.27) if coffee else Vector3(2.91,0,5.63)
+		group.rotation.y = -.27 if coffee else -2.58
+		cat.position=group.to_global(Vector3(-.169,.442,.231))
+		cat.rotation.y=group.rotation.y-1.04
+		await get_tree().create_timer(.5).timeout
+		await _capture(label,group.to_global(Vector3(-1.62,1.22,2.84) if coffee else Vector3(1.39,1.19,2.95)),group.to_global(Vector3(.14,.53,.43)),49)
+		await _capture(label+"-wide",group.to_global(Vector3(-1.34,1.56,3.62) if coffee else Vector3(1.02,1.56,3.65)),group.to_global(Vector3(.22,.74,.47)),57)
+		await _capture(label+"-nap",group.to_global(Vector3(-.41,.696,1.14)),cat.position+Vector3.UP*.105,28)
+		await _capture(label+"-close",group.to_global(Vector3(.95,.762,2.12)),group.to_global(Vector3(.05,.43,.65)),45)
+		await _capture(label+"-table",group.to_global(Vector3(-.38,.69,1.94)),group.to_global(Vector3(0,.38,1.11)),44)
+	group.queue_free()
+	await get_tree().create_timer(.4).timeout
