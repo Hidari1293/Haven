@@ -4,3 +4,4 @@
 /game/.godot/
 __pycache__/
 *.blend1
+/game/coffee_bar_runtime_export.tscn

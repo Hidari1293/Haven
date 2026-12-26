@@ -44,6 +44,33 @@ func _body(id: String, point: Vector3, yaw: float, height: float) -> StaticBody3
 
 func _build_coffee() -> void:
 	var bar := _body("CornerCoffeeBar", Vector3(4.53, 0, 5.44), PI * 0.5, 0.87)
+	_build_machine(bar)
+	var height := COFFEE_BACK_TOP - 0.87
+	HavenGeometry.add_collision(bar, Vector3(0, 0.87 + height * 0.5, 0.204), Vector3(1.548, height, 0.063))
+	# The hand-edited cabinet is optional in source-only distributions.
+	const MODEL := "res://assets/coffee_bar.glb"
+	if ResourceLoader.exists(MODEL):
+		var model := (load(MODEL) as PackedScene).instantiate() as Node3D
+		# Blender preserves the geometry but drops the procedural wood shaders.
+		var books := StandardMaterial3D.new()
+		books.vertex_color_use_as_albedo = true
+		books.vertex_color_is_srgb = true
+		var finishes := {
+			model.get_node("Cabinet body").mesh.surface_get_material(0): _walnut,
+			model.get_node("Slatted back").mesh.surface_get_material(0): _edge,
+			model.get_node("Bound volumes").mesh.surface_get_material(0): books,
+		}
+		for part: MeshInstance3D in model.get_children():
+			part.owner = null
+			part.material_override = finishes.get(part.mesh.surface_get_material(0))
+			model.remove_child(part)
+			bar.add_child(part)
+		model.free()
+		return
+	_build_standard_bar(bar)
+
+
+func _build_standard_bar(bar: Node3D) -> void:
 	var counter := HavenGeometry.surface(Color("3c3932"), 0.52)
 	HavenGeometry.box(bar, "Counter", Vector3(0, 0.846, 0), Vector3(1.62, 0.047, 0.53), counter)
 	HavenGeometry.box(bar, "Cabinet body", Vector3(0, 0.47, 0.024), Vector3(1.55, 0.71, 0.45), _walnut)
@@ -57,7 +84,6 @@ func _build_coffee() -> void:
 		var height := 0.266 + 0.207 * index
 		HavenGeometry.box(bar, "Drawer", Vector3(0.474, height, -0.233), Vector3(0.54, 0.190, 0.037), _walnut)
 		HavenGeometry.box(bar, "Brass pull", Vector3(0.474, height + 0.033, -0.263), Vector3(0.24, 0.012, 0.025), _brass)
-	_build_machine(bar)
 	for index in range(2):
 		var x := 0.05 + 0.14 * index
 		var height := 0.17 - 0.036 * index
@@ -74,7 +100,6 @@ func _build_coffee_shelves(bar: Node3D) -> void:
 	const COUNTER_TOP := 0.87
 	var height := COFFEE_BACK_TOP - COUNTER_TOP
 	var middle := (COUNTER_TOP + COFFEE_BACK_TOP) * 0.5
-	HavenGeometry.add_collision(bar as StaticBody3D, Vector3(0, middle, 0.204), Vector3(1.548, height, 0.063))
 	HavenGeometry.box(bar, "Coffee hutch back", Vector3(0, middle, 0.220), Vector3(1.548, height, 0.039), shadow)
 	for index in range(26):
 		var x := -0.726 + index * 0.0581
