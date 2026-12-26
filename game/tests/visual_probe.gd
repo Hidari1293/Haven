@@ -33,8 +33,11 @@ func _run() -> void:
 	_camera.near = 0.055
 	add_child(_camera)
 	_camera.make_current()
-	if _home.arguments.has("lounge-study"):
-		await _lounge_study()
+	if _home.arguments.has("lounge-study") or _home.arguments.has("cafe-study"):
+		if _home.arguments.has("cafe-study"):
+			await _cafe_study()
+		else:
+			await _lounge_study()
 		_home.sound.process_mode = Node.PROCESS_MODE_DISABLED
 		for node in _home.find_children("*", "", true, false):
 			if node is AudioStreamPlayer or node is AudioStreamPlayer3D:
@@ -1681,3 +1684,82 @@ func _lounge_study() -> void:
 		await _capture(label+"-table",group.to_global(Vector3(-.38,.69,1.94)),group.to_global(Vector3(0,.38,1.11)),44)
 	group.queue_free()
 	await get_tree().create_timer(.4).timeout
+
+func _cafe_study() -> void:
+	var room := _home.room
+	var bar := room.get_node("WindowCafe") as Node3D
+	var layout := _home.layout
+	print("Cafe layout ",layout._layout.keys())
+	var baseline := _home.store.load_latest()
+	var saved: Dictionary = baseline.get("furniture_layout",{})
+	var valid := true
+	for id in saved:
+		if not saved[id] is Array or id=="CornerCoffeeBar":
+			continue
+		var now: Array = layout._layout.get(id,[])
+		var x: float = saved[id][0]
+		if x>=5 and baseline.get("window_bays",5)==5:
+			x+=2.4
+		if now.is_empty() or absf(now[0]-x)>.001 or absf(now[1]-saved[id][1])>.001:
+			print("Layout delta ",id," ",now)
+			valid=false
+	_check(valid,"preserve old layout across bay extension")
+	_check(room.get_children().filter(func(n): return n is MeshInstance3D and n.material_override==room._glass).size()==6,"six panes")
+	_home.climate.time_mode="frozen"
+	_home.climate.minute=1260
+	_home.climate.apply_weather()
+	room.set_light("cafe",true,.86,2700)
+	await get_tree().create_timer(.45).timeout
+	var cat := _home.get_node("Kitten") as Node3D
+	cat.set("timer",0.01)
+	await get_tree().create_timer(1.86).timeout
+	await _capture("kitten-cafe",Vector3(4.47,.786,-.91),Vector3(4.97,.534,-.215),32)
+	await _capture("hero",Vector3(2.65,1.285,.78),Vector3(4.77,1.075,-1.48),72)
+	await _capture("arm",Vector3(3.37,.953,-1.16),Vector3(5.12,.72,-.065),51)
+	await _capture("corner",Vector3(2.71,1.31,1.47),Vector3(4.83,1.09,-1.18),67)
+	await _capture("wall",Vector3(4.06,1.49,-1.92),Vector3(6.91,1.39,-.93),58)
+	await _capture("curve",Vector3(3.51,1.53,2.78),Vector3(5.55,1.02,.14),54)
+	await _capture("lounge",Vector3(3.56,1.15,-2.29),Vector3(5.39,.71,-.11),49)
+	await _capture("wide",Vector3(.71,1.67,3.38),Vector3(4.48,1.22,-.95),62)
+	for x in [3.4,4.5,5.5,6.1]:
+		_check(_home._safe_position(Vector3(x,.02,-2.24)),"window route "+str(x))
+	_check(_home._safe_position(Vector3(7.35,.02,1.55)),"bedroom doorway")
+	await _capture("bedroom-bay",Vector3(7.34,1.51,1.51),Vector3(10.87,1.0,-.58),72)
+	await _capture("shelf",Vector3(4.32,1.164,2.118),Vector3(5.21,.58,.66),48)
+	room.set_curtains(true,false)
+	await _capture("drape",Vector3(2.58,1.43,1.53),Vector3(2.11,1.42,-2.5),71)
+	room.set_curtains(false,false)
+	var unit := bar.get_node("CafeMachine") as StaticBody3D
+	_home.player.position=Vector3(6.03,.02,-1.42)
+	_home.player.yaw=-PI/2
+	_home.player.pitch=-.53
+	await get_tree().create_timer(.24).timeout
+	print("Target ",_home._target())
+	_check(_home._target()==unit,"espresso reachable")
+	room.reading_corner.brew(unit)
+	await _capture("brew",Vector3(6.24,1.27,-1.70),Vector3(6.89,1.106,-1.36),53)
+	await get_tree().create_timer(2.5).timeout
+	_check(unit.get_node("Espresso").visible,"coffee ready")
+	_home.player.position=Vector3(3.77,.02,-.23)
+	_home.player.yaw = -PI/2
+	_home.player.pitch = -.91
+	await get_tree().create_timer(.2).timeout
+	_check(_home._target()==bar.get_node("CafeSofa"),"seat reachable from aisle")
+	_home._use_object()
+	await get_tree().create_timer(1.32).timeout
+	var cam := _home.player.camera
+	_check(_home.player.seated and cam.global_position.distance_to(room.seats["CafeSofa"].global_position)<.06,"cafe seat")
+	await _capture("view",cam.global_position,cam.global_position-cam.global_basis.z,cam.fov)
+	var state := _home.snapshot()
+	_check(_home._save(state),"save six bay apartment")
+	_home._restore(_home.store.load_latest(),false)
+	_check(_home.player.seat_id=="CafeSofa","restore cafe seat")
+	_check(_home.snapshot().furniture_layout==state.furniture_layout or JSON.stringify(_home.snapshot().furniture_layout)==JSON.stringify(state.furniture_layout),"six-bay layout stable on reload")
+	room.set_light("cafe",false,.86,2700)
+	_check(not room._fixtures["cafe"].light.visible,"cafe switch off")
+	room.set_light("cafe",true,.86,2700)
+	_check(room._fixtures["cafe"].light.visible,"cafe switch on")
+	var tick := Time.get_ticks_usec()
+	for i in 120:
+		await RenderingServer.frame_post_draw
+	print("Cafe FPS ",120000000.0/(Time.get_ticks_usec()-tick))

@@ -5,6 +5,10 @@ enum Mood { WATCH, EXPLORE, APPROACH, RETREAT, SNIFF, REST, LOUNGE, NAP, LEAP }
 const CUSHION := Vector3(1.84,0.423,-0.36)
 const EDGE := Vector3(2.27,0.423,-0.43)
 const FLOOR := Vector3(2.77,0,-1.12)
+var cafe := false
+const CAFE_FLOOR := Vector3(-1.03,0,-1.08)
+const CAFE_EDGE := Vector3(-.46,.452,-.41)
+const CAFE_CUSHION := Vector3(-.175,.458,-.211)
 var curled := 0.0
 var asleep := 0.0
 var going_up := false
@@ -59,7 +63,7 @@ func _spawn() -> void:
 	for i in 48:
 		var offset := Vector3.FORWARD.rotated(Vector3.UP, home.player.yaw + i * 2.4)
 		var point := origin + offset * (1.45 + i * 0.05)
-		if absf(point.x + 1.2) < 5.7 and absf(point.z - 2) < 4.6 and clear_at(point):
+		if absf(point.x) < 6.9 and absf(point.z - 2) < 4.6 and clear_at(point):
 			position = point
 			rotation.y = atan2(-offset.x, -offset.z)
 			heading = rotation.y
@@ -98,16 +102,22 @@ func _physics_process(delta: float) -> void:
 		visible = false
 		first_visit = true
 		return
-	var couch := home.room.seat
+	var cafe_sofa := home.room.get_node_or_null("WindowCafe/CafeSofa") as Node3D
+	if first_visit:
+		cafe = cafe_sofa != null and not home.arguments.has("lounge-study")
+	elif cafe_sofa and mood not in [Mood.LOUNGE,Mood.NAP,Mood.LEAP] and energy < 0.42:
+		cafe = not home.room.seat.visible or position.distance_to(cafe_sofa.to_global(CAFE_FLOOR)) < position.distance_to(home.room.seat.to_global(FLOOR))
+	var couch := cafe_sofa if cafe else home.room.seat
+	var available := cafe or (couch.is_visible_in_tree() and home.layout._layout.has("Sofa"))
 	if first_visit:
 		first_visit = false
-		if couch.is_visible_in_tree() and home.layout._layout.has("Sofa"):
+		if available:
 			visible = true
 			mood = Mood.LOUNGE
 			timer = 7.0
 			curled = 1
 	if mood in [Mood.LOUNGE,Mood.NAP,Mood.LEAP]:
-		if couch.is_visible_in_tree() and home.layout._layout.has("Sofa"):
+		if available:
 			_couch(delta,couch)
 			return
 		visible = false
@@ -121,8 +131,8 @@ func _physics_process(delta: float) -> void:
 			return
 	age += delta
 	timer -= delta
-	if energy < 0.42 and home.layout._layout.has("Sofa") and couch.is_visible_in_tree():
-		var landing := couch.to_global(FLOOR)
+	if energy < 0.42 and available:
+		var landing := couch.to_global(CAFE_FLOOR if cafe else FLOOR)
 		if position.distance_to(landing)<0.04 and clear_at(landing):
 			mood = Mood.LEAP
 			going_up = true
@@ -176,9 +186,9 @@ func _couch(delta: float, couch: Node3D) -> void:
 	timer -= delta
 	speed = 0
 	var yaw := couch.global_rotation.y
-	var base := couch.to_global(CUSHION)
-	var near := home.player.position.distance_to(base)<1.05
-	var floor_point := couch.to_global(FLOOR)
+	var base := couch.to_global(CAFE_CUSHION if cafe else CUSHION)
+	var near := home.player.position.distance_to(base)<1.05 or (cafe and home.player.seat_id=="CafeSofa")
+	var floor_point := couch.to_global(CAFE_FLOOR if cafe else FLOOR)
 	if mood == Mood.LOUNGE and timer<=0:
 		if rested and clear_at(floor_point) and not near and home.player.position.distance_to(floor_point)>0.65:
 			mood = Mood.LEAP
@@ -201,7 +211,7 @@ func _couch(delta: float, couch: Node3D) -> void:
 		var t := clampf(timer/1.2 if not going_up else 1-timer/1.2,0,1)
 		flight = minf(1,t/0.43)
 		turn = smoothstep(0.43,0.86,t)
-		position = floor_point.lerp(couch.to_global(EDGE),flight).lerp(base,turn)
+		position = floor_point.lerp(couch.to_global(CAFE_EDGE if cafe else EDGE),flight).lerp(base,turn)
 		position.y += 1.29*flight*(1-flight)
 		curled = smoothstep(0.65,1.0,t)
 		if timer<=0:
@@ -216,8 +226,10 @@ func _couch(delta: float, couch: Node3D) -> void:
 				timer = 1.5
 				rig.reset_bone_poses()
 				return
-	var takeoff := atan2(FLOOR.x-EDGE.x,EDGE.z-FLOOR.z)
-	rotation.y = yaw+lerpf(-takeoff if going_up else PI-takeoff,PI/2,turn)
+	var run := CAFE_FLOOR-CAFE_EDGE if cafe else FLOOR-EDGE
+	var takeoff := atan2(run.x,-run.z)
+	var start_yaw := -takeoff if going_up else PI-takeoff
+	rotation.y = yaw+lerp_angle(start_yaw,2.19 if cafe else PI/2,turn)
 	blink -= delta
 	if blink< -0.12:
 		blink = rng.randf_range(3,6)

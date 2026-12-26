@@ -632,7 +632,7 @@ func snapshot() -> Dictionary:
 		"window_open": room.window_open, "curtains_closed": climate.saved_curtains(),
 		"environment": climate.capture_state(), "lights": room.lights.duplicate(true), "floor_speakers": sound.use_floor_speakers,
 		"schedules": room.schedules.duplicate(true), "saved_lighting": room.saved_lighting.duplicate(true),
-		"furniture_layout": layout.snapshot(), "furniture_revision": 2,
+		"furniture_layout": layout.snapshot(), "furniture_revision": 2, "window_bays": 6,
 		"surface_decor": layout.decorations(),
 		"photo_library": layout.photos.snapshot(), "surface_photos": layout.photo_slots(),
 		"surface_moves": layout.surface_moves(),
@@ -665,10 +665,26 @@ func _restore(state: Dictionary, apply_offline := true, restore_view := true) ->
 	desktop.restore(state.get("haven_desktop", {}))
 	layout.keepsakes.clear_cache()
 	layout.keepsakes.library.restore(state.get("personal_collection", {}))
-	layout.restore(state.get("furniture_layout", {}), state.get("surface_decor", {}), state.get("surface_photos", {}), state.get("surface_moves", {}), state.get("furniture_finishes", {}), state.get("surface_locations", {}))
+	var poses: Dictionary = state.get("furniture_layout", {}).duplicate(true)
+	var locations: Dictionary = state.get("surface_locations",{}).duplicate(true)
+	var keepsakes: Dictionary = state.get("keepsakes",{}).duplicate(true)
+	if state.get("window_bays",5)==5:
+		for collection in [locations,keepsakes]:
+			for item in collection.values():
+				if item is Dictionary and item.get("host")==HavenKeepsakes.FLOOR and typeof(item.get("x")) in [TYPE_INT,TYPE_FLOAT] and item.x>=5.0:
+					item.x += PrototypeRoom.BAY
+		for id in poses:
+			var pose: Variant = poses[id]
+			if pose is Array and pose.size()>=3 and (pose[0] is int or pose[0] is float) and pose[0]>=5.0:
+				pose[0] += PrototypeRoom.BAY
+		if room.seats.has("CafeSofa"):
+			var old: Variant = poses.get("CornerCoffeeBar")
+			if old is Array and old.size()==3 and is_equal_approx(float(old[0]),4.55) and is_equal_approx(float(old[1]),-1.0):
+				poses["CornerCoffeeBar"] = false
+	layout.restore(poses, state.get("surface_decor", {}), state.get("surface_photos", {}), state.get("surface_moves", {}), state.get("furniture_finishes", {}), locations)
 	layout.upgrade_reading_wall(state)
 	layout.upgrade_arcs(state)
-	layout.keepsakes.restore(state.get("keepsakes", {}))
+	layout.keepsakes.restore(keepsakes)
 	layout.keepsakes.rebuild()
 	layout._sync_collection()
 	if restore_view:
@@ -689,6 +705,8 @@ func _restore(state: Dictionary, apply_offline := true, restore_view := true) ->
 func _restore_view(state: Dictionary) -> void:
 	var coordinates: Array = state["position"]
 	var point := Vector3(float(coordinates[0]), float(coordinates[1]), float(coordinates[2]))
+	if state.get("window_bays",5)==5 and point.x>=4.95:
+		point.x += PrototypeRoom.BAY
 	var standing_space := _safe_position(point) and not layout.occupied(point)
 	if standing_space:
 		player.position = point + Vector3.UP * 0.012
@@ -696,7 +714,7 @@ func _restore_view(state: Dictionary) -> void:
 	player.pitch = clampf(float(state["pitch"]), -1.36, 1.36)
 	if standing_space and state.get("seated", false):
 		var id: Variant = state.get("seat_id", "Sofa")
-		if id in room.music_room.SEATS and room.seats.has(id) and room.seats[id].global_position.distance_to(point) < USE_DISTANCE+0.7:
+		if (id in room.music_room.SEATS or id=="CafeSofa") and room.seats.has(id) and room.seats[id].global_position.distance_to(point) < USE_DISTANCE+0.7:
 			player.sit(id,room.seats[id].global_position,player.yaw,player.pitch)
 		elif id is String and layout._layout.has(id) and room.seats.has(id):
 			# A bed can be used from the foot, far from its headrest marker.
@@ -724,9 +742,9 @@ func _sit_at(id: String) -> void:
 
 
 func _safe_position(point: Vector3) -> bool:
-	var main := Rect2(-6.97, PrototypeRoom.FRONT_Z + 0.33, 11.54, PrototypeRoom.DEPTH - 0.66)
-	var bedroom := Rect2(5.27, PrototypeRoom.FRONT_Z + 0.33, HavenBedroom.RIGHT - 5.60, HavenBedroom.REAR - PrototypeRoom.FRONT_Z - 0.66)
-	var doorway := Rect2(4.57, HavenBedroom.DOOR_NEAR + 0.32, 0.71, HavenBedroom.DOOR_FAR - HavenBedroom.DOOR_NEAR - 0.64)
+	var main := Rect2(-6.97, PrototypeRoom.FRONT_Z + 0.33, 13.94, PrototypeRoom.DEPTH - 0.66)
+	var bedroom := Rect2(7.67, PrototypeRoom.FRONT_Z + 0.33, HavenBedroom.RIGHT - 8.00, HavenBedroom.REAR - PrototypeRoom.FRONT_Z - 0.66)
+	var doorway := Rect2(6.97, HavenBedroom.DOOR_NEAR + 0.32, 0.71, HavenBedroom.DOOR_FAR - HavenBedroom.DOOR_NEAR - 0.64)
 	var horizontal := Vector2(point.x, point.z)
 	if not (main.has_point(horizontal) or bedroom.has_point(horizontal) or doorway.has_point(horizontal) or room.music_room.contains(horizontal)) or point.y < -0.08 or point.y > 0.29:
 		return false

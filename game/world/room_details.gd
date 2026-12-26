@@ -12,19 +12,19 @@ func furnish(room: PrototypeRoom) -> void:
 	var upper := room.get_node("Ceiling") as Node3D
 	var walnut := room._finish(Color("624638"), 1, 0.69)
 	# Ceiling details hide with the ceiling in the overhead layout editor.
-	for x: float in [-5.79, 5.79]:
+	for x: float in [-6.99, 6.99]:
 		HavenGeometry.box(upper, "Shadow gap", Vector3(x, -0.142, 0), Vector3(0.55, 0.067, 10.0), _ink)
 		HavenGeometry.box(upper, "Window soffit", Vector3(x, -0.219, 0), Vector3(0.52, 0.098, 10.0), walnut)
 		HavenGeometry.box(upper, "Bronze inlay", Vector3(x - signf(x) * 0.23, -0.271, 0), Vector3(0.015, 0.009, 10.0), _brass)
-	for x: float in [-4.98, 4.98]:
+	for x: float in [-6.18, 6.18]:
 		HavenGeometry.box(upper, "Light track", Vector3(x, -0.137, 0.1), Vector3(0.047, 0.054, 8.8), _ink)
 		for z: float in [-3.68, -1.40, 0.96, 3.55]:
 			FurnitureCatalog._round(upper, "Track housing", Vector3(x, -0.229, z), 0.057, 0.057, 0.137, _ink)
 			FurnitureCatalog._round(upper, "Inset bezel", Vector3(x, -0.30, z), 0.052, 0.052, 0.012, _brass)
 	for i in range(6):
-		HavenGeometry.box(upper, "Walnut slat", Vector3(0, -0.154, -4.77 + 0.085 * i), Vector3(11.1, 0.079, 0.057), walnut)
-	HavenGeometry.box(room, "Curtain pelmet", Vector3(-1.2, 3.162, -2.667), Vector3(12.07, 0.166, 0.065), _oak)
-	HavenGeometry.box(room, "Pelmet reveal", Vector3(-1.2, 3.083, -2.646), Vector3(12.04, 0.012, 0.028), _ink)
+		HavenGeometry.box(upper, "Walnut slat", Vector3(0, -0.154, -4.77 + 0.085 * i), Vector3(13.5, 0.079, 0.057), walnut)
+	HavenGeometry.box(room, "Curtain pelmet", Vector3(0, 3.162, -2.667), Vector3(14.47, 0.166, 0.065), _oak)
+	HavenGeometry.box(room, "Pelmet reveal", Vector3(0, 3.083, -2.646), Vector3(14.44, 0.012, 0.028), _ink)
 	_desk_niche(room, walnut)
 	_music_wall(room)
 	Foliage.new(732).vine(room.bookcase, Vector3(0.054, 2.467, -0.64), 0.263, 0.89, -PI / 2.0)
@@ -63,7 +63,7 @@ func _desk_niche(room: PrototypeRoom, walnut: Material) -> void:
 	var niche := Node3D.new()
 	room.add_child(niche)
 	niche.name = "Study alcove"
-	niche.position = Vector3(4.843, 0, -1.12)
+	niche.position = Vector3(7.243, 0, 4.82)
 	niche.rotation.y = PI / 2.0
 	HavenGeometry.box(niche, "Veneered panel", Vector3(0, 1.61, -0.005), Vector3(3.41, 3.16, 0.021), walnut)
 	for i in range(18):

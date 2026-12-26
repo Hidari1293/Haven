@@ -8,7 +8,8 @@ const SEAT_EYE := Vector3(-1.007, 1.08, 0.88)
 const CLOUD_RUNS := [Rect2(-1.763,-0.746,4.663,1.42), Rect2(-1.972,-1.712,1.798,1.20)]
 const SPAWN := Vector3(1.45, 0.02, 5.65)
 const SPAWN_YAW := 0.21
-const WIDTH := 12.4
+const BAY := 2.4
+const WIDTH := 12.4 + BAY
 const FRONT_Z := -3.1
 const REAR_Z := 7.1
 const DEPTH := REAR_Z - FRONT_Z
@@ -58,23 +59,23 @@ func _ready() -> void:
 	var plaster := _finish(Color("b4a18a"), 3, 0.87)
 	var ceiling := _finish(Color("988979"), 3, 0.9)
 	var floor_finish := _finish(Color("986c50"), 0, 0.365)
-	HavenGeometry.box(self, "WideOakPlanks", Vector3(-1.2, -0.115, CENTER_Z), Vector3(WIDTH, 0.229, DEPTH), floor_finish, true)
-	HavenGeometry.box(self, "Ceiling", Vector3(-1.2, 3.36, CENTER_Z), Vector3(WIDTH, 0.22, DEPTH), ceiling, true)
+	HavenGeometry.box(self, "WideOakPlanks", Vector3(0, -0.115, CENTER_Z), Vector3(WIDTH, 0.229, DEPTH), floor_finish, true)
+	HavenGeometry.box(self, "Ceiling", Vector3(0, 3.36, CENTER_Z), Vector3(WIDTH, 0.22, DEPTH), ceiling, true)
 	music_room.position.x = -2.4
 	add_child(music_room)
 	music_room.build(self, floor_finish, plaster, oak)
 	for segment: Vector2 in [Vector2(FRONT_Z, HavenBedroom.DOOR_NEAR), Vector2(HavenBedroom.DOOR_FAR, REAR_Z)]:
 		var middle := (segment.x + segment.y) * 0.5
-		HavenGeometry.box(self, "Bedroom partition", Vector3(4.95, 1.65, middle), Vector3(0.2, 3.4, segment.y - segment.x), plaster, true)
-		HavenGeometry.box(self, "East skirting", Vector3(4.82, 0.063, middle), Vector3(0.035, 0.12, segment.y - segment.x), oak)
+		HavenGeometry.box(self, "Bedroom partition", Vector3(7.35, 1.65, middle), Vector3(0.2, 3.4, segment.y - segment.x), plaster, true)
+		HavenGeometry.box(self, "East skirting", Vector3(7.22, 0.063, middle), Vector3(0.035, 0.12, segment.y - segment.x), oak)
 	var doorway := (HavenBedroom.DOOR_NEAR + HavenBedroom.DOOR_FAR) * 0.5
-	HavenGeometry.box(self, "Bedroom lintel", Vector3(4.95, 2.81, doorway), Vector3(0.2, 1.09, 1.64), plaster, true)
+	HavenGeometry.box(self, "Bedroom lintel", Vector3(7.35, 2.81, doorway), Vector3(0.2, 1.09, 1.64), plaster, true)
 	for end: float in [HavenBedroom.DOOR_NEAR, HavenBedroom.DOOR_FAR]:
-		HavenGeometry.box(self, "Door jamb", Vector3(4.95, 1.14, end), Vector3(0.30, 2.28, 0.075), oak)
-	HavenGeometry.box(self, "Door casing", Vector3(4.95, 2.28, doorway), Vector3(0.30, 0.085, 1.71), oak)
-	HavenGeometry.box(self, "Oak threshold", Vector3(4.95, -0.04, doorway), Vector3(0.35, 0.08, 1.64), oak, true)
-	HavenGeometry.box(self, "EntryWall", Vector3(-1.2, 1.65, REAR_Z), Vector3(WIDTH, 3.4, 0.18), plaster, true)
-	HavenGeometry.box(self, "EntrySkirting", Vector3(-1.2, 0.063, REAR_Z - 0.122), Vector3(WIDTH, 0.12, 0.035), oak)
+		HavenGeometry.box(self, "Door jamb", Vector3(7.35, 1.14, end), Vector3(0.30, 2.28, 0.075), oak)
+	HavenGeometry.box(self, "Door casing", Vector3(7.35, 2.28, doorway), Vector3(0.30, 0.085, 1.71), oak)
+	HavenGeometry.box(self, "Oak threshold", Vector3(7.35, -0.04, doorway), Vector3(0.35, 0.08, 1.64), oak, true)
+	HavenGeometry.box(self, "EntryWall", Vector3(0, 1.65, REAR_Z), Vector3(WIDTH, 3.4, 0.18), plaster, true)
+	HavenGeometry.box(self, "EntrySkirting", Vector3(0, 0.063, REAR_Z - 0.122), Vector3(WIDTH, 0.12, 0.035), oak)
 	HavenGeometry.box(self, "EntryDoor", Vector3(-2.98, 1.12, REAR_Z - 0.112), Vector3(1.02, 2.24, 0.035), _finish(Color("755841"), 1, 0.74))
 	HavenGeometry.box(self, "EntryPull", Vector3(-2.65, 1.02, REAR_Z - 0.151), Vector3(0.13, 0.030, 0.052), frame)
 	_window(frame, oak)
@@ -91,6 +92,9 @@ func _ready() -> void:
 	bedroom.name = "Bedroom"
 	add_child(bedroom)
 	bedroom.build(self, floor_finish, plaster, ceiling, frame)
+	for child in bedroom.get_children():
+		if child is Node3D:
+			child.position.x += BAY
 	bookcase.position.x -= 2.4
 	record_cabinet.position.x -= 2.4
 	props = LivingRoomProps.new()
@@ -131,6 +135,14 @@ func _ready() -> void:
 	add_child(lounge)
 	lounge.look_at(Vector3(-0.44,0.28,0.58))
 	_fixtures["gallery"]["lounge"] = lounge
+	# The bedroom furniture in saved layouts is migrated in HavenHome.
+	desk.position = Vector3(6.73,0,4.82)
+	desk.rotation.y = PI/2
+	var desk_chair := get_node("DeskChair") as Node3D
+	desk_chair.position = Vector3(5.73,0,4.82)
+	desk_chair.rotation.y = PI/2
+	if ResourceLoader.exists("res://assets/window_cafe.glb"):
+		preload("res://world/window_cafe.gd").new().build(self)
 	set_light("gallery",true,0.78,2800)
 	_add_rear_fill(Vector3(0.3, 2.73, 5.59), Color("ffc591"), 0.48, 4.1)
 
@@ -199,17 +211,17 @@ func _finish(color: Color, pattern: int, roughness: float, grain := 1.0) -> Shad
 func _window(frame: StandardMaterial3D, oak: ShaderMaterial) -> void:
 	var window := StaticBody3D.new()
 	window.name = "WindowBoundary"
-	window.position = Vector3(-1.2,0,-3.08)
-	HavenGeometry.add_collision(window, Vector3(0, 1.66, 0), Vector3(12.2, 3.34, 0.10))
+	window.position = Vector3(0,0,-3.08)
+	HavenGeometry.add_collision(window, Vector3(0, 1.66, 0), Vector3(14.6, 3.34, 0.10))
 	add_child(window)
-	for x in [-7.22, -4.82, -2.42, 0.0, 2.42, 4.82]:
+	for x in [-7.22, -4.82, -2.42, 0.0, 2.42, 4.82, 7.22]:
 		HavenGeometry.box(self, "Mullion", Vector3(x, 1.68, -3.005), Vector3(0.055, 3.08, 0.117), frame)
 	for height in [0.185, 3.23]:
-		HavenGeometry.box(self, "WindowRail", Vector3(-1.2, height, -3.02), Vector3(12.25, 0.10, 0.13), frame)
-	HavenGeometry.box(self, "OakSill", Vector3(-1.2, 0.12, -2.98), Vector3(12.22, 0.13, 0.30), oak)
+		HavenGeometry.box(self, "WindowRail", Vector3(0, height, -3.02), Vector3(14.65, 0.10, 0.13), frame)
+	HavenGeometry.box(self, "OakSill", Vector3(0, 0.12, -2.98), Vector3(14.62, 0.13, 0.30), oak)
 	_glass = ShaderMaterial.new()
 	_glass.shader = preload("res://assets/materials/window_glass.gdshader")
-	for x: float in [-6.02, -3.62, -1.21, 1.21, 3.62]:
+	for x: float in [-6.02, -3.62, -1.21, 1.21, 3.62, 6.02]:
 		var pane := _quad("Glazing", Vector3(x, 1.704, -3.015), Vector2(2.36, 2.98), _glass)
 		pane.layers = 2
 		pane.set_instance_shader_parameter("pane_seed", x)
@@ -244,7 +256,7 @@ func _window(frame: StandardMaterial3D, oak: ShaderMaterial) -> void:
 		var curtain := MeshInstance3D.new()
 		curtain.mesh = pleats.commit()
 		curtain.material_override = drape
-		curtain.position = Vector3(side * 6.06 - 1.2, 0.15, -2.81)
+		curtain.position = Vector3(side * 7.26, 0.15, -2.81)
 		curtain.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED
 		add_child(curtain)
 		_curtains.append(curtain)
@@ -252,7 +264,7 @@ func _window(frame: StandardMaterial3D, oak: ShaderMaterial) -> void:
 
 
 func _pleat_point(u: float, height: float, side: float) -> Vector3:
-	return Vector3(-side * 6.12 * u, height * 3.09, cos(u * TAU * 19.0 + 0.21 * height) * (0.054 + 0.021 * height))
+	return Vector3(-side * 7.32 * u, height * 3.09, cos(u * TAU * 19.0 + 0.21 * height) * (0.054 + 0.021 * height))
 
 
 func _quad(label: String, center: Vector3, size: Vector2, surface: Material) -> MeshInstance3D:

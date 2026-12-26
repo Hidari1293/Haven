@@ -1,7 +1,8 @@
 class_name HavenBedroom
 extends Node3D
 
-const RIGHT := 10.55
+const RIGHT := 12.95
+const LOCAL_RIGHT := RIGHT - PrototypeRoom.BAY
 const REAR := 3.77
 const DOOR_NEAR := 0.73
 const DOOR_FAR := 2.37
@@ -12,12 +13,12 @@ var glass: ShaderMaterial
 
 
 func build(room: PrototypeRoom, oak: Material, plaster: Material, ceiling_finish: Material, frame: Material) -> void:
-	var width := RIGHT - 4.95
+	var width := LOCAL_RIGHT - 4.95
 	var depth := REAR - PrototypeRoom.FRONT_Z
-	var center := Vector3((RIGHT + 4.95) * 0.5, 0, (PrototypeRoom.FRONT_Z + REAR) * 0.5)
+	var center := Vector3((LOCAL_RIGHT + 4.95) * 0.5, 0, (PrototypeRoom.FRONT_Z + REAR) * 0.5)
 	HavenGeometry.box(self, "Oak floor", center - Vector3.UP * 0.115, Vector3(width, 0.229, depth), oak, true)
 	ceiling = HavenGeometry.box(self, "Bedroom ceiling", center + Vector3.UP * 3.36, Vector3(width, 0.22, depth), ceiling_finish, true) as StaticBody3D
-	HavenGeometry.box(self, "East wall", Vector3(RIGHT, 1.65, center.z), Vector3(0.18, 3.4, depth), plaster, true)
+	HavenGeometry.box(self, "East wall", Vector3(LOCAL_RIGHT, 1.65, center.z), Vector3(0.18, 3.4, depth), plaster, true)
 	HavenGeometry.box(self, "Headboard wall", Vector3(center.x, 1.65, REAR), Vector3(width, 3.4, 0.18), plaster, true)
 	var front := PrototypeRoom.FRONT_Z + 0.08
 	HavenGeometry.box(self, "Window lower rail", Vector3(center.x, 0.10, front), Vector3(width, 0.19, 0.19), oak)
@@ -133,7 +134,7 @@ func _headboard_decor(oak: Material) -> void:
 		var picture := Node3D.new()
 		add_child(picture)
 		picture.add_to_group(&"bedroom_prints")
-		picture.position = Vector3(RIGHT - 0.111, 1.92 + 0.05 * (index % 2), -1.15 + index * 0.55)
+		picture.position = Vector3(LOCAL_RIGHT - 0.111, 1.92 + 0.05 * (index % 2), -1.15 + index * 0.55)
 		picture.rotation.y = PI * 0.5
 		HavenGeometry.box(picture, "Walnut wall frame", Vector3.ZERO, Vector3(0.37, 0.43, 0.034), oak)
 		HavenGeometry.box(picture, "Print paper", Vector3(0, 0, -0.022), Vector3(0.323, 0.38, 0.012), paper)

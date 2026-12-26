@@ -1,5 +1,5 @@
 """Haven reading lounge proposal. Metres, +Y towards the backrest."""
-import bpy, math, random
+import bpy, math, random, sys
 from math import sin, cos, pi, copysign
 from mathutils import Vector as V, Euler
 from pathlib import Path
@@ -74,6 +74,7 @@ def foot(p,q,r1,r2):
     obj.location=p
     obj.rotation_euler=v.to_track_quat('Z','Y').to_euler()
 
+cafe = "--cafe" in sys.argv
 # Rounded two-seat settee
 for s in [-1,1]:
     for t in [-1,1]:
@@ -109,6 +110,13 @@ for i in range(68):
     p=V(throw(i/67,1))
     cord('Fringe',[p,p+V((.003,-.005,-.027)),p+V((random.uniform(-.009,.009),-.008,-random.uniform(.049,.068)))],.0024,'Flax')
 
+if cafe:
+    # Keep the arm profiles, blanket weave and pillow sizes while extending the seat.
+    for o in bpy.context.scene.objects:
+        if o.name.startswith(('Rail','Seat','Back frame','Feather back')):
+            o.scale.x=1.25
+        else:
+            o.location.x+=.15 if o.name.startswith(('Plaid','Fringe','Rolled arm.001')) or o.location.x>0 else -.15
 # Coffee table and rug
 disc('Wool rug',(0,-.576,.002),1.15,.016,'Rug')
 for r in [1.105,1.113]:
@@ -157,5 +165,27 @@ for j in range(9):
         soft('Leaf',(-.032+rr*cos(a)-s*sin(a),y-.158+rr*sin(a)+s*cos(a),.469+.021*sin(u)),(.009,.010,.025),'Light',1,(-u,0,a))
 bpy.ops.object.select_all(action='SELECT')
 bpy.ops.object.convert(target='MESH')
-bpy.ops.wm.save_as_mainfile(filepath=str(root/'art/source/lounge_study.blend'))
-bpy.ops.export_scene.gltf(filepath=str(root/'_local/lounge.glb'),export_animations=False)
+if cafe:
+    # Godot +X points east and -Z towards the glazing.
+    for obj in list(bpy.context.scene.objects):
+        obj.location.x=5.16-obj.location.x
+        obj.location.y=-obj.location.y
+        obj.rotation_euler.z+=pi
+    from runpy import run_path
+    run_path(str(root/'tools/cafe_joinery.py'), init_globals=globals())
+    bpy.ops.object.select_all(action='SELECT')
+    bpy.ops.object.convert(target='MESH')
+    # Batch small fittings by material to keep draw calls bounded.
+    for mat in palette.values():
+        pieces=[o for o in bpy.context.scene.objects if len(o.data.materials)==1 and o.data.materials[0]==mat]
+        if not pieces: continue
+        bpy.ops.object.select_all(action='DESELECT')
+        for obj in pieces: obj.select_set(True)
+        bpy.context.view_layer.objects.active=pieces[0]
+        if len(pieces)>1: bpy.ops.object.join()
+        pieces[0].name='Cafe_'+mat.name
+    bpy.ops.wm.save_as_mainfile(filepath=str(root/'art/source/window_cafe.blend'))
+    bpy.ops.export_scene.gltf(filepath=str(root/'game/assets/window_cafe.glb'),export_animations=False)
+else:
+    bpy.ops.wm.save_as_mainfile(filepath=str(root/'art/source/lounge_study.blend'))
+    bpy.ops.export_scene.gltf(filepath=str(root/'_local/lounge.glb'),export_animations=False)

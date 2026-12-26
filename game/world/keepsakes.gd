@@ -133,14 +133,14 @@ func placement_ok(item: Dictionary, moving_legacy: Area3D = null) -> bool:
 	var horizontal := Vector2(item.x, item.z)
 	var padding: float = (0.07 if item.kind == "ceramic" else 0.112) * float(item.size)
 	if item.host == FLOOR:
-		var living := Rect2(-7.2, PrototypeRoom.FRONT_Z + 0.2, 12.0, PrototypeRoom.DEPTH - 0.4)
-		var bed := Rect2(5.15, PrototypeRoom.FRONT_Z + 0.2, HavenBedroom.RIGHT - 5.35, HavenBedroom.REAR - PrototypeRoom.FRONT_Z - 0.4)
+		var living := Rect2(-7.2, PrototypeRoom.FRONT_Z + 0.2, 14.4, PrototypeRoom.DEPTH - 0.4)
+		var bed := Rect2(7.55, PrototypeRoom.FRONT_Z + 0.2, HavenBedroom.RIGHT - 7.75, HavenBedroom.REAR - PrototypeRoom.FRONT_Z - 0.4)
 		if not living.grow(-padding).has_point(horizontal) and not bed.grow(-padding).has_point(horizontal):
 			if not layout._room.music_room.FLOOR.grow(-padding).has_point(horizontal):
 				return false
-			for obstacle in layout._obstacles:
-				if obstacle.grow(padding).has_point(horizontal):
-					return false
+		for obstacle in layout._obstacles:
+			if obstacle.grow(padding).has_point(horizontal):
+				return false
 		for id in layout._layout:
 			if not layout.is_rug(id, layout._layout):
 				for region in layout._regions(id,layout._layout[id]):

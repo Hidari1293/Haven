@@ -1288,6 +1288,9 @@ func arrange_reading_corner() -> void:
 	}
 	for id in WALL_PREDECESSORS:
 		arrangement.erase(id)
+	if _room.seats.has("CafeSofa"):
+		arrangement.erase("CornerCoffeeBar")
+		changes.erase("CornerCoffeeBar")
 	arrangement.merge(changes, true)
 	for id: String in changes:
 		if not _can_place(id, arrangement):
@@ -1300,6 +1303,8 @@ func upgrade_arcs(profile: Dictionary, fresh := false) -> void:
 	if profile.get("furniture_revision",0) >= 2:
 		return
 	var old := {"Bed":[9.2,-1.9,PI/2],"BedroomBench":[7.45,-1.5,-PI/2],"BedroomNightstand":[9.9,-0.4,0.0],"BedroomRug":[8.85,-1.45,-PI/2]}
+	for pose in old.values():
+		pose[0] += PrototypeRoom.BAY
 	if not fresh:
 		old.merge({"DisplayCabinet01":[-4.9,6.65,0.0],"DisplayCabinet02":[-6.7,6.65,0.0],
 			"placed_1":[-6.8,5.4,0.0,"tripod_lamp"],"placed_4":[-5.8,6.65,0.0,"stock/DisplayCabinet00"]})
@@ -1327,6 +1332,9 @@ func upgrade_arcs(profile: Dictionary, fresh := false) -> void:
 		"ArcChair":[9.432,1.46,1.37],"ArcTea":[8.61,1.02,0.0],"ArcMaple":[9.66,2.421,0.0],
 		"CloudMat":[8.52,-1.155,-PI/2],"ArcEntry":[-5.44,6.64,-PI],"ArcSeat":[-6.91,5.526,PI/2],
 		"EntryMat":[-2.99,5.96,0.0],"EntryMaple":[-1.94,6.53,0.0]}
+	for id in changes:
+		if changes[id][0] > 5:
+			changes[id][0] += PrototypeRoom.BAY
 	candidate.merge(changes,true)
 	for id in changes:
 		if not _can_place(id,candidate,true):
@@ -2172,8 +2180,8 @@ func _set_pose(id: String, entry: Array) -> void:
 
 
 func _can_place(id: String, state: Dictionary, restoring := false) -> bool:
-	var fit := Rect2(-7.22, PrototypeRoom.FRONT_Z + 0.18, 12.04, PrototypeRoom.DEPTH - 0.36)
-	var bedroom := Rect2(5.08, PrototypeRoom.FRONT_Z + 0.18, HavenBedroom.RIGHT - 5.21, HavenBedroom.REAR - PrototypeRoom.FRONT_Z - 0.31)
+	var fit := Rect2(-7.22, PrototypeRoom.FRONT_Z + 0.18, 14.44, PrototypeRoom.DEPTH - 0.36)
+	var bedroom := Rect2(7.48, PrototypeRoom.FRONT_Z + 0.18, HavenBedroom.RIGHT - 7.61, HavenBedroom.REAR - PrototypeRoom.FRONT_Z - 0.31)
 	for bounds in _regions(id,state[id],restoring):
 		if not (fit.encloses(bounds) or bedroom.encloses(bounds) or _room.music_room.FLOOR.encloses(bounds)):
 			return false
