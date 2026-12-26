@@ -33,6 +33,35 @@ func _run() -> void:
 	_camera.near = 0.055
 	add_child(_camera)
 	_camera.make_current()
+	if _home.arguments.has("kitten-study"):
+		const Pet := preload("res://world/kitten.gd")
+		var cat := _home.get_node("Kitten") as Pet
+		_check(cat.visible and cat.rig.get_bone_count()==30,"kitten skin and rig")
+		cat.timer = 10.0
+		var start := cat.position
+		await _capture("kitten",start+cat.basis*Vector3(0.35,0.60,0.81),start+Vector3.UP*0.21,36)
+		cat.mood = Pet.Mood.EXPLORE
+		cat.heading = cat.rotation.y
+		cat.timer = 3.0
+		await get_tree().create_timer(0.85).timeout
+		_check(cat.position.distance_to(start)>0.1 and cat.clear_at(cat.position),"walk on clear ground")
+		await _capture("stride",cat.position+cat.basis*Vector3(0.91,0.32,0.24),cat.position+Vector3.UP*0.19,36)
+		_home.player.position = cat.position + cat.basis.z*0.55
+		await get_tree().create_timer(0.25).timeout
+		_check(cat.mood==Pet.Mood.RETREAT,"retreat from close player")
+		_check(not cat.clear_at(Vector3(0,0,PrototypeRoom.REAR_Z)), "wall blocks kitten")
+		var tick := Time.get_ticks_usec()
+		for i in 120:
+			await RenderingServer.frame_post_draw
+		print("kitten FPS ",120000000.0/(Time.get_ticks_usec()-tick))
+		_home.sound.process_mode = Node.PROCESS_MODE_DISABLED
+		for node in _home.find_children("*", "", true, false):
+			if node is AudioStreamPlayer or node is AudioStreamPlayer3D:
+				node.stop()
+		await get_tree().create_timer(0.35).timeout
+		_home.store.close()
+		get_tree().quit(0 if _failures.is_empty() else 1)
+		return
 	if _home.arguments.has("arc-study"):
 		await _arc_study()
 		_home.store.close()

@@ -118,6 +118,11 @@ func _ready() -> void:
 	_last_observed = _without_playhead(snapshot())
 	_last_committed = state
 	_profile_ready = true
+	const KITTEN := preload("res://world/kitten.gd")
+	if ResourceLoader.exists(KITTEN.MODEL):
+		var kitten := KITTEN.new()
+		kitten.name = "Kitten"
+		add_child(kitten)
 	print("Haven profile: ", store.root, " generation=", store.generation, " writable=", store.writable, " sofa_glb=", room.sofa_imported)
 	if arguments.has("evidence-dir") and OS.has_feature("editor"):
 		var probe := load("res://tests/visual_probe.gd") as GDScript
